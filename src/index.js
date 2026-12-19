@@ -68,10 +68,11 @@ export default {
       const result = await response.json();
 
       if (!response.ok) {
-        return Response.json(
-          { error: "Gagal membuat token Gemini", details: result },
-          { status: response.status }
-        );
+  return Response.json({
+    error: "Gagal membuat token Gemini",
+    http_status: response.status,
+    details: result
+  }, { status: response.status });
       }
 
       return Response.json({
