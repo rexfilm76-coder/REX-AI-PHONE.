@@ -11,330 +11,56 @@ body {
   color:white;
   font-family:Arial,sans-serif;
   text-align:center;
-  padding:35px 18px;
+  padding:40px 18px;
 }
 button {
-  padding:15px 22px;
+  padding:16px 24px;
   border:0;
   border-radius:12px;
   background:#2563eb;
   color:white;
-  font-size:16px;
-  margin:8px;
+  font-size:17px;
 }
-button:disabled {opacity:.5}
-#status {margin:24px 0;color:#93c5fd}
-#reply {
-  background:#1e293b;
-  padding:16px;
-  border-radius:12px;
-  min-height:50px;
-  text-align:left;
-  white-space:pre-wrap;
+#status {
+  margin-top:25px;
+  color:#93c5fd;
+  overflow-wrap:anywhere;
 }
 </style>
 </head>
 <body>
-
 <h1>REX AI PHONE</h1>
 <p>Asisten virtual Febrian Maulana</p>
 
 <button id="connect">HUBUNGKAN REX AI</button>
-<br>
-<button id="mic" disabled>MULAI BICARA</button>
-<button id="stop" disabled>BERHENTI</button>
-
 <p id="status">Siap dihubungkan.</p>
-<div id="reply">Jawaban REX AI akan muncul di sini.</div>
 
 <script>
-const MODEL = "gemini-2.5-flash-native-audio-preview-12-2025";
+const button = document.getElementById("connect");
+const status = document.getElementById("status");
 
-let socket;
-let audioContext;
-let micStream;
-let processor;
-let source;
-let connected = false;
-let speaking = false;
-let nextPlayTime = 0;
+button.addEventListener("click", async function() {
+  button.disabled = true;
+  status.textContent = "Menghubungkan ke Gemini...";
 
-const statusEl = document.getElementById("status");
-const replyEl = document.getElementById("reply");
-const connectBtn = document.getElementById("connect");
-const micBtn = document.getElementById("mic");
-const stopBtn = document.getElementById("stop");
-
-function status(text) {
-  statusEl.textContent = text;
-}
-
-function floatTo16BitPCM(float32) {
-  const buffer = new ArrayBuffer(float32.length * 2);
-  const view = new DataView(buffer);
-
-  for (let i = 0; i < float32.length; i++) {
-    const value = Math.max(-1, Math.min(1, float32[i]));
-    view.setInt16(i * 2, value < 0 ? value * 32768 : value * 32767, true);
-  }
-
-  return buffer;
-}
-
-function downsample(buffer, inputRate, outputRate) {
-  if (inputRate === outputRate) return buffer;
-
-  const ratio = inputRate / outputRate;
-  const length = Math.floor(buffer.length / ratio);
-  const result = new Float32Array(length);
-
-  for (let i = 0; i < length; i++) {
-    const start = Math.floor(i * ratio);
-    const end = Math.floor((i + 1) * ratio);
-    let sum = 0;
-    let count = 0;
-
-    for (let j = start; j < end && j < buffer.length; j++) {
-      sum += buffer[j];
-      count++;
-    }
-
-    result[i] = count ? sum / count : 0;
-  }
-
-  return result;
-}
-
-function toBase64(buffer) {
-  const bytes = new Uint8Array(buffer);
-  let binary = "";
-
-  for (let i = 0; i < bytes.length; i++) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-
-  return btoa(binary);
-}
-
-function playAudio(base64) {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-
-  const pcm = new Int16Array(bytes.buffer);
-  const audioBuffer = audioContext.createBuffer(1, pcm.length, 24000);
-  const channel = audioBuffer.getChannelData(0);
-
-  for (let i = 0; i < pcm.length; i++) {
-    channel[i] = pcm[i] / 32768;
-  }
-
-  const player = audioContext.createBufferSource();
-  player.buffer = audioBuffer;
-  player.connect(audioContext.destination);
-
-  const start = Math.max(audioContext.currentTime, nextPlayTime);
-  player.start(start);
-  nextPlayTime = start + audioBuffer.duration;
-}
-
-async function connectREX() {
   try {
-    connectBtn.disabled = true;
-    status("Meminta token Gemini...");
+    const response = await fetch("/token", {
+      method: "POST"
+    });
 
-    const response = await fetch("/token", { method: "POST" });
     const data = await response.json();
 
     if (!response.ok || !data.token) {
       throw new Error(JSON.stringify(data));
     }
 
-    audioContext = new AudioContext();
-    await audioContext.resume();
-
-    const wsUrl =
-      "wss://generativelanguage.googleapis.com/ws/" +
-      "google.ai.generativelanguage.v1beta.GenerativeService." +
-      "BidiGenerateContentConstrained?access_token=" +
-      encodeURIComponent(data.token);
-
-    socket = new WebSocket(wsUrl);
-
-    socket.onopen = () => {
-      status("WebSocket terhubung. Menyiapkan REX AI...");
-
-      socket.send(JSON.stringify({
-        setup: {
-          model: "models/" + MODEL,
-          generationConfig: {
-            responseModalities: ["AUDIO"],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: {
-                  voiceName: "Charon"
-                }
-              }
-            }
-          }
-        }
-      }));
-    };
-
-    
-socket.onmessage = async (event) => {
-  try {
-    const msg = JSON.parse(event.data);
-
-    // Tampilkan pesan asli dari Gemini untuk pemeriksaan
-    replyEl.textContent = JSON.stringify(msg, null, 2);
-
-    if (msg.error) {
-      status("ERROR GEMINI: " + JSON.stringify(msg.error));
-      return;
-    }
-
-    if (msg.setupComplete) {
-      connected = true;
-      status("REX AI SIAP! Silakan mulai bicara.");
-      micBtn.disabled = false;
-      connectBtn.disabled = true;
-    }
-
-    const parts = msg.serverContent?.modelTurn?.parts || [];
-
-    for (const part of parts) {
-      if (part.text) {
-        replyEl.textContent += "\n" + part.text;
-      }
-
-      if (part.inlineData?.data &&
-          part.inlineData.mimeType?.startsWith("audio/pcm")) {
-        playAudio(part.inlineData.data);
-      }
-    }
-
-    if (msg.serverContent?.turnComplete) {
-      status("REX AI selesai menjawab.");
-    }
+    status.textContent = "Token Gemini berhasil dibuat!";
   } catch (error) {
-    status("Gagal membaca pesan Gemini: " + error.message);
-    replyEl.textContent = String(event.data);
+    status.textContent = "Gagal: " + error.message;
+  } finally {
+    button.disabled = false;
   }
-};
-
-  
-
-      const parts = msg.serverContent?.modelTurn?.parts || [];
-
-      for (const part of parts) {
-        if (part.text) {
-          replyEl.textContent += part.text;
-        }
-
-        if (part.inlineData?.data &&
-            part.inlineData.mimeType?.startsWith("audio/pcm")) {
-          playAudio(part.inlineData.data);
-        }
-      }
-
-      if (msg.serverContent?.turnComplete) {
-        status("REX AI selesai menjawab.");
-      }
-    };
-
-    socket.onerror = () => {
-      status("Koneksi WebSocket gagal.");
-    };
-
-    socket.onclose = (event) => {
-      connected = false;
-      micBtn.disabled = true;
-      connectBtn.disabled = false;
-      status("Koneksi terputus. Kode: " + event.code);
-    };
-
-  } catch (error) {
-    status("Gagal: " + error.message);
-    connectBtn.disabled = false;
-  }
-}
-
-async function startMic() {
-  try {
-    if (!connected) return;
-
-    micStream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        channelCount: 1,
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true
-      }
-    });
-
-    source = audioContext.createMediaStreamSource(micStream);
-    processor = audioContext.createScriptProcessor(4096, 1, 1);
-
-    processor.onaudioprocess = (event) => {
-      if (!speaking || socket.readyState !== WebSocket.OPEN) return;
-
-      const input = event.inputBuffer.getChannelData(0);
-      const samples = downsample(
-        input,
-        audioContext.sampleRate,
-        16000
-      );
-
-      socket.send(JSON.stringify({
-        realtimeInput: {
-          audio: {
-            mimeType: "audio/pcm;rate=16000",
-            data: toBase64(floatTo16BitPCM(samples))
-          }
-        }
-      }));
-    };
-
-    source.connect(processor);
-    processor.connect(audioContext.destination);
-
-    speaking = true;
-    micBtn.disabled = true;
-    stopBtn.disabled = false;
-    status("REX AI sedang mendengarkan...");
-  } catch (error) {
-    status("Mikrofon gagal: " + error.message);
-  }
-}
-
-function stopMic() {
-  speaking = false;
-
-  if (processor) processor.disconnect();
-  if (source) source.disconnect();
-
-  if (micStream) {
-    micStream.getTracks().forEach(track => track.stop());
-  }
-
-  socket?.send(JSON.stringify({
-    realtimeInput: {
-      audioStreamEnd: true
-    }
-  }));
-
-  micBtn.disabled = !connected;
-  stopBtn.disabled = true;
-  status("Mikrofon berhenti.");
-}
-
-connectBtn.onclick = connectREX;
-micBtn.onclick = startMic;
-stopBtn.onclick = stopMic;
+});
 </script>
 </body>
 </html>
