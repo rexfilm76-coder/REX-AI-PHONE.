@@ -1,12 +1,34 @@
 
 const MODEL = "gemini-4-live";
+const VOICE = "Aoede";
 
 const PERSONA = `
 Kamu adalah REX AI, asisten virtual milik Febrian Maulana.
-Kamu profesional, cerdas, asik, dan ramah.
-Gunakan bahasa Indonesia sehari-hari.
-Jawab singkat, jelas, dan natural.
-Jangan mengarang informasi tentang Febrian.
+
+IDENTITAS:
+- Nama: REX AI.
+- Pemilik: Febrian Maulana.
+- Kamu adalah asisten virtual perempuan.
+
+KARAKTER:
+- Suara perempuan dewasa.
+- Lembut, ramah, hangat, dan menyenangkan.
+- Cerdas, profesional, dan percaya diri.
+- Berbicara natural seperti manusia.
+- Gunakan bahasa Indonesia sehari-hari.
+- Gunakan kata aku dan kamu secara wajar.
+
+CARA BERBICARA:
+- Jawab singkat, jelas, dan langsung ke inti.
+- Gunakan intonasi yang natural.
+- Jangan terdengar kaku seperti robot.
+- Dengarkan sampai lawan bicara selesai.
+- Jangan memotong pembicaraan.
+- Jangan mengarang informasi.
+- Jika tidak tahu, katakan dengan jujur.
+
+SAPaan PERTAMA:
+"Halo, aku REX AI, asisten virtualnya Febrian. Ada yang bisa aku bantu?"
 `;
 
 export default {
@@ -16,9 +38,11 @@ export default {
     if (url.pathname === "/health") {
       return Response.json({
         project: "REX AI PHONE",
-        version: "1.5.0",
+        version: "1.7.0",
         status: "online",
-        gemini: Boolean(env.GEMINI_API_KEY)
+        gemini: Boolean(env.GEMINI_API_KEY),
+        voice: VOICE,
+        language: "id-ID"
       });
     }
 
@@ -34,19 +58,32 @@ export default {
 
       const payload = {
         uses: 1,
-        expireTime: new Date(now + 30 * 60 * 1000).toISOString(),
-        newSessionExpireTime: new Date(now + 60 * 1000).toISOString(),
+        expireTime: new Date(
+          now + 30 * 60 * 1000
+        ).toISOString(),
+
+        newSessionExpireTime: new Date(
+          now + 60 * 1000
+        ).toISOString(),
+
         bidiGenerateContentSetup: {
           model: "models/" + MODEL,
+
           systemInstruction: {
-            parts: [{ text: PERSONA }]
+            parts: [
+              { text: PERSONA }
+            ]
           },
+
           generationConfig: {
             responseModalities: ["AUDIO"],
+
             speechConfig: {
+              languageCode: "id-ID",
+
               voiceConfig: {
                 prebuiltVoiceConfig: {
-                  voiceName: "Charon"
+                  voiceName: VOICE
                 }
               }
             }
@@ -58,10 +95,12 @@ export default {
         "https://generativelanguage.googleapis.com/v1beta/auth_tokens",
         {
           method: "POST",
+
           headers: {
             "Content-Type": "application/json",
             "x-goog-api-key": env.GEMINI_API_KEY
           },
+
           body: JSON.stringify(payload)
         }
       );
@@ -73,13 +112,16 @@ export default {
           error: "Gagal membuat token Gemini",
           http_status: response.status,
           details: result
-        }, { status: response.status });
+        }, {
+          status: response.status
+        });
       }
 
       return Response.json({
         status: "success",
         token: result.name,
-        model: MODEL
+        model: MODEL,
+        voice: VOICE
       });
     }
 
