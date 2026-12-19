@@ -38,7 +38,8 @@ async function testGemini() {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || "Koneksi gagal");
+  status.textContent = JSON.stringify(data);
+  return;
     }
 
     status.textContent = "Token Gemini berhasil dibuat!";
