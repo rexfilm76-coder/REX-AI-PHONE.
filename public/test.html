@@ -1,0 +1,51 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REX AI PHONE</title>
+<style>
+body {
+  background:#101827;color:white;
+  font-family:Arial;text-align:center;
+  padding:40px 20px;
+}
+button {
+  padding:16px 28px;border:0;
+  border-radius:12px;background:#2563eb;
+  color:white;font-size:17px;
+}
+#status {margin-top:25px}
+</style>
+</head>
+<body>
+<h1>REX AI PHONE</h1>
+<p>Asisten virtual Febrian Maulana</p>
+<button onclick="testGemini()">TES KONEKSI GEMINI</button>
+<p id="status">Siap melakukan pengujian.</p>
+
+<script>
+async function testGemini() {
+  const status = document.getElementById("status");
+  status.textContent = "Menghubungkan ke Gemini...";
+
+  try {
+    const response = await fetch("/token", {
+      method: "POST"
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Koneksi gagal");
+    }
+
+    status.textContent = "Token Gemini berhasil dibuat!";
+  } catch (error) {
+    status.textContent = "Gagal: " + error.message;
+  }
+}
+</script>
+</body>
+</html>
