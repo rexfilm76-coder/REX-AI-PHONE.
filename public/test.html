@@ -69,6 +69,20 @@ function status(message) {
   statusEl.textContent = message;
 }
 
+async function readMessage(data) {
+  if (typeof data === "string") return data;
+
+  if (data instanceof Blob) {
+    return await data.text();
+  }
+
+  if (data instanceof ArrayBuffer) {
+    return new TextDecoder().decode(data);
+  }
+
+  throw new Error("Format pesan tidak dikenal.");
+}
+
 function floatToPCM(input) {
   const output = new ArrayBuffer(input.length * 2);
   const view = new DataView(output);
@@ -94,7 +108,9 @@ function downsample(input, fromRate, toRate) {
     const start = Math.floor(i * ratio);
     const end = Math.min(input.length, Math.floor((i + 1) * ratio));
     let sum = 0;
+
     for (let j = start; j < end; j++) sum += input[j];
+
     output[i] = sum / Math.max(1, end - start);
   }
   return output;
@@ -103,9 +119,11 @@ function downsample(input, fromRate, toRate) {
 function base64(buffer) {
   const bytes = new Uint8Array(buffer);
   let binary = "";
+
   for (let i = 0; i < bytes.length; i++) {
     binary += String.fromCharCode(bytes[i]);
   }
+
   return btoa(binary);
 }
 
@@ -117,7 +135,12 @@ function playAudio(encoded) {
     bytes[i] = binary.charCodeAt(i);
   }
 
-  const pcm = new Int16Array(bytes.buffer);
+  const pcm = new Int16Array(
+    bytes.buffer,
+    bytes.byteOffset,
+    Math.floor(bytes.byteLength / 2)
+  );
+
   const audio = audioContext.createBuffer(1, pcm.length, 24000);
   const channel = audio.getChannelData(0);
 
@@ -156,6 +179,7 @@ async function connectREX() {
       encodeURIComponent(data.token);
 
     socket = new WebSocket(url);
+    socket.binaryType = "arraybuffer";
 
     socket.onopen = () => {
       status("WebSocket terhubung. Menyiapkan REX AI...");
@@ -169,11 +193,12 @@ async function connectREX() {
 
     socket.onmessage = async (event) => {
       try {
-        const msg = JSON.parse(event.data);
+        const raw = await readMessage(event.data);
+        const msg = JSON.parse(raw);
 
         if (msg.error) {
-          status("Error Gemini: " + JSON.stringify(msg.error));
-          replyEl.textContent = JSON.stringify(msg, null, 2);
+          status("Error Gemini.");
+          replyEl.textContent = JSON.stringify(msg.error, null, 2);
           return;
         }
 
@@ -199,8 +224,10 @@ async function connectREX() {
         if (msg.serverContent?.turnComplete) {
           status("REX AI selesai menjawab.");
         }
+
       } catch (error) {
         status("Gagal membaca pesan: " + error.message);
+        replyEl.textContent = "Pesan tidak dapat dibaca.";
       }
     };
 
@@ -241,9 +268,7 @@ async function startMic() {
       if (!speaking || socket.readyState !== WebSocket.OPEN) return;
 
       const input = event.inputBuffer.getChannelData(0);
-      const samples = downsample(
-        input, audioContext.sampleRate, 16000
-      );
+      const samples = downsample(input, audioContext.sampleRate, 16000);
 
       socket.send(JSON.stringify({
         realtimeInput: {
@@ -262,6 +287,7 @@ async function startMic() {
     micBtn.disabled = true;
     stopBtn.disabled = false;
     status("REX AI sedang mendengarkan...");
+
   } catch (error) {
     status("Mikrofon gagal: " + error.message);
   }
