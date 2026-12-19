@@ -226,14 +226,7 @@ socket.onmessage = async (event) => {
   }
 };
 
-      const msg = JSON.parse(event.data);
-
-      if (msg.setupComplete) {
-        connected = true;
-        status("REX AI siap. Silakan mulai bicara.");
-        micBtn.disabled = false;
-        connectBtn.disabled = true;
-      }
+  
 
       const parts = msg.serverContent?.modelTurn?.parts || [];
 
