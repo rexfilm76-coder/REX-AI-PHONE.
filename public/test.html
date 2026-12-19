@@ -244,6 +244,7 @@ let nextPlayTime = 0;
 let sentPackets = 0;
 
 const SESSION_KEY = "rex_ai_phone_session";
+
 let sessionId = localStorage.getItem(SESSION_KEY);
 
 if (!sessionId) {
@@ -266,7 +267,9 @@ async function saveMemory(role, message) {
   try {
     const response = await fetch("/memory", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json"
+      },
       body: JSON.stringify({
         session_id: sessionId,
         role,
@@ -279,6 +282,7 @@ async function saveMemory(role, message) {
     }
 
     return true;
+
   } catch (error) {
     console.error("Gagal menyimpan memori:", error);
     status("Penyimpanan memori gagal.");
@@ -312,6 +316,7 @@ async function loadMemory() {
     }
 
     status("Memori berhasil dimuat.");
+
   } catch (error) {
     console.error(error);
     replyEl.textContent = "Riwayat belum dapat dimuat.";
@@ -322,9 +327,11 @@ async function loadMemory() {
 async function readMessage(data) {
   if (typeof data === "string") return data;
   if (data instanceof Blob) return await data.text();
+
   if (data instanceof ArrayBuffer) {
     return new TextDecoder().decode(data);
   }
+
   throw new Error("Format pesan tidak dikenal.");
 }
 
@@ -334,6 +341,7 @@ function floatToPCM(input) {
 
   for (let i = 0; i < input.length; i++) {
     const sample = Math.max(-1, Math.min(1, input[i]));
+
     view.setInt16(
       i * 2,
       sample < 0 ? sample * 32768 : sample * 32767,
@@ -353,10 +361,16 @@ function downsample(input, fromRate, toRate) {
 
   for (let i = 0; i < length; i++) {
     const start = Math.floor(i * ratio);
-    const end = Math.min(input.length, Math.floor((i + 1) * ratio));
+    const end = Math.min(
+      input.length,
+      Math.floor((i + 1) * ratio)
+    );
 
     let sum = 0;
-    for (let j = start; j < end; j++) sum += input[j];
+
+    for (let j = start; j < end; j++) {
+      sum += input[j];
+    }
 
     output[i] = sum / Math.max(1, end - start);
   }
@@ -392,7 +406,12 @@ function playAudio(encoded, mimeType) {
   const match = mimeType.match(/rate=(\d+)/);
   const rate = match ? Number(match[1]) : 24000;
 
-  const audio = audioContext.createBuffer(1, pcm.length, rate);
+  const audio = audioContext.createBuffer(
+    1,
+    pcm.length,
+    rate
+  );
+
   const channel = audio.getChannelData(0);
 
   for (let i = 0; i < pcm.length; i++) {
@@ -403,7 +422,11 @@ function playAudio(encoded, mimeType) {
   player.buffer = audio;
   player.connect(audioContext.destination);
 
-  const start = Math.max(audioContext.currentTime, nextPlayTime);
+  const start = Math.max(
+    audioContext.currentTime,
+    nextPlayTime
+  );
+
   player.start(start);
   nextPlayTime = start + audio.duration;
 
@@ -421,7 +444,17 @@ async function connectREX() {
   status("Menghubungkan ke Gemini...");
 
   try {
-    const response = await fetch("/token", { method: "POST" });
+    // KIRIM SESSION ID AGAR BACKEND MEMBACA MEMORI
+    const response = await fetch("/token", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        session_id: sessionId
+      })
+    });
+
     const data = await response.json();
 
     if (!response.ok || !data.token || !data.model) {
@@ -463,12 +496,22 @@ async function connectREX() {
 
         if (msg.setupComplete) {
           connected = true;
+
           connection.textContent = "● ONLINE";
           connection.style.color = "#4ade80";
 
-          status("REX AI siap. Silakan mulai bicara.");
+          status(
+            data.memory_loaded
+              ? "REX AI siap. Memori lama berhasil dimuat."
+              : "REX AI siap. Silakan mulai bicara."
+          );
+
           micBtn.disabled = false;
           addMessage("REX AI berhasil terhubung.");
+
+          if (data.memory_loaded) {
+            addMessage("🧠 Memori percakapan sebelumnya aktif.");
+          }
         }
 
         const sc = msg.serverContent || {};
@@ -479,6 +522,181 @@ async function connectREX() {
           if (text) {
             addMessage("Kamu: " + text);
             await saveMemory("user", text);
+          }
+        }
+
+        if (sc.outputTranscription?.text) {
+          const text = sc.outputTranscription.text.trim();
+
+          if (text) {
+            addMessage("REX AI: " + text);
+            await saveMemory("assistant", text);
+          }
+        }
+
+        const parts = sc.modelTurn?.parts || [];
+
+        if (
+          !sc.outputTranscription?.text &&
+          parts.some(part => part.text)
+        ) {
+          const text = parts
+            .filter(part => part.text)
+            .map(part => part.text)
+            .join(" ")
+            .trim();
+
+          if (text) {
+            addMessage("REX AI: " + text);
+            await saveMemory("assistant", text);
+          }
+        }
+
+        for (const part of parts) {
+          if (part.inlineData?.data) {
+            const mime = part.inlineData.mimeType || "";
+
+            if (mime.startsWith("audio/pcm")) {
+              playAudio(part.inlineData.data, mime);
+              status("REX AI sedang berbicara...");
+            }
+          }
+        }
+
+        if (sc.turnComplete) {
+          status("REX AI selesai menjawab.");
+          orb.classList.toggle("active", speaking);
+        }
+
+      } catch (error) {
+        status("Pesan gagal dibaca.");
+        addMessage("Kesalahan: " + error.message);
+      }
+    };
+
+    socket.onerror = () => {
+      status("Koneksi gagal.");
+    };
+
+    socket.onclose = (event) => {
+      connected = false;
+
+      connection.textContent = "● OFFLINE";
+      connection.style.color = "#f87171";
+
+      micBtn.disabled = true;
+      stopBtn.disabled = true;
+      connectBtn.disabled = false;
+
+      status("Koneksi terputus: " + event.code);
+      orb.classList.remove("active");
+    };
+
+  } catch (error) {
+    status("Gagal: " + error.message);
+    connectBtn.disabled = false;
+  }
+}
+
+async function startMic() {
+  try {
+    if (!connected) return;
+
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        channelCount: 1,
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
+      }
+    });
+
+    source = audioContext.createMediaStreamSource(micStream);
+
+    processor = audioContext.createScriptProcessor(
+      4096,
+      1,
+      1
+    );
+
+    sentPackets = 0;
+    speaking = true;
+
+    processor.onaudioprocess = (event) => {
+      if (
+        !speaking ||
+        socket?.readyState !== WebSocket.OPEN
+      ) return;
+
+      const input = event.inputBuffer.getChannelData(0);
+
+      const samples = downsample(
+        input,
+        audioContext.sampleRate,
+        16000
+      );
+
+      socket.send(JSON.stringify({
+        realtimeInput: {
+          audio: {
+            mimeType: "audio/pcm;rate=16000",
+            data: base64(floatToPCM(samples))
+          }
+        }
+      }));
+
+      sentPackets++;
+    };
+
+    source.connect(processor);
+    processor.connect(audioContext.destination);
+
+    micBtn.disabled = true;
+    stopBtn.disabled = false;
+
+    orb.classList.add("active");
+    status("REX AI sedang mendengarkan...");
+
+  } catch (error) {
+    status("Mikrofon gagal: " + error.message);
+  }
+}
+
+function stopMic() {
+  speaking = false;
+
+  if (processor) processor.disconnect();
+  if (source) source.disconnect();
+
+  if (micStream) {
+    micStream.getTracks().forEach(track => track.stop());
+  }
+
+  if (socket?.readyState === WebSocket.OPEN) {
+    socket.send(JSON.stringify({
+      realtimeInput: {
+        audioStreamEnd: true
+      }
+    }));
+  }
+
+  micBtn.disabled = !connected;
+  stopBtn.disabled = true;
+
+  orb.classList.remove("active");
+
+  status("Mikrofon berhenti. Paket terkirim: " + sentPackets);
+}
+
+connectBtn.addEventListener("click", connectREX);
+micBtn.addEventListener("click", startMic);
+stopBtn.addEventListener("click", stopMic);
+
+loadMemory();
+</script>
+
+</body>
+</html>
           }
         }
 
