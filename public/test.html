@@ -9,6 +9,7 @@
 
 <style>
 * { box-sizing: border-box; }
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -16,6 +17,7 @@ body {
   color: white;
   font-family: Arial, sans-serif;
 }
+
 .app {
   max-width: 480px;
   margin: auto;
@@ -24,6 +26,7 @@ body {
   display: flex;
   flex-direction: column;
 }
+
 header {
   display: flex;
   align-items: center;
@@ -31,7 +34,9 @@ header {
   border-bottom: 1px solid #1e293b;
   padding-bottom: 17px;
 }
+
 .brand { display: flex; align-items: center; gap: 12px; }
+
 .logo {
   width: 45px;
   height: 45px;
@@ -42,13 +47,17 @@ header {
   font-size: 22px;
   font-weight: bold;
 }
+
 .brand h2 { margin: 0; font-size: 18px; }
 .brand small { color: #94a3b8; }
 .online { color: #f87171; font-size: 12px; }
+
 main { text-align: center; padding-top: 35px; }
 main h1 { font-size: 27px; margin-bottom: 8px; }
 .subtitle { color: #94a3b8; font-size: 14px; }
+
 .orb-area { height: 230px; display: grid; place-items: center; }
+
 .orb {
   width: 155px;
   height: 155px;
@@ -60,26 +69,31 @@ main h1 { font-size: 27px; margin-bottom: 8px; }
   font-size: 48px;
   transition: .3s;
 }
+
 .orb.active {
   animation: pulse 1.2s infinite;
   box-shadow: 0 0 65px #60a5fa;
 }
+
 @keyframes pulse {
   0%,100% { transform: scale(1); }
   50% { transform: scale(1.12); }
 }
+
 #status {
   color: #93c5fd;
   min-height: 25px;
   font-size: 14px;
   overflow-wrap: anywhere;
 }
+
 .controls {
   display: flex;
   justify-content: center;
   gap: 12px;
   margin: 15px 0 25px;
 }
+
 button {
   border: 0;
   border-radius: 15px;
@@ -89,13 +103,18 @@ button {
   font-weight: bold;
   cursor: pointer;
 }
+
 #connect { background: #2563eb; width: 100%; }
+
 #mic {
   background: linear-gradient(135deg,#2563eb,#7c3aed);
   flex: 1;
 }
+
 #stop { background: #334155; flex: 1; }
+
 button:disabled { opacity: .4; cursor: not-allowed; }
+
 .chat {
   background: #111b2d;
   border: 1px solid #26364e;
@@ -104,7 +123,9 @@ button:disabled { opacity: .4; cursor: not-allowed; }
   min-height: 170px;
   margin-top: 10px;
 }
+
 .chat h3 { margin-top: 0; font-size: 15px; }
+
 #reply {
   color: #dbeafe;
   font-size: 14px;
@@ -114,6 +135,7 @@ button:disabled { opacity: .4; cursor: not-allowed; }
   max-height: 350px;
   overflow-y: auto;
 }
+
 footer {
   text-align: center;
   color: #64748b;
@@ -125,6 +147,7 @@ footer {
 
 <body>
 <div class="app">
+
 <header>
   <div class="brand">
     <div class="logo">R</div>
@@ -139,11 +162,15 @@ footer {
 <main>
   <h1>Halo, Febrian!</h1>
   <div class="subtitle">Aku REX AI, asisten virtualmu.</div>
+
   <div class="orb-area">
     <div class="orb" id="orb">✦</div>
   </div>
+
   <div id="status">Memuat riwayat percakapan...</div>
+
   <button id="connect">HUBUNGKAN REX AI</button>
+
   <div class="controls">
     <button id="mic" disabled>🎙 MULAI BICARA</button>
     <button id="stop" disabled>BERHENTI</button>
@@ -156,6 +183,7 @@ footer {
 </section>
 
 <footer>REX AI PHONE · Powered by Gemini Live</footer>
+
 </div>
 
 <script>
@@ -196,6 +224,7 @@ function addMessage(message) {
 
 async function saveMemory(role, message) {
   if (!message || !message.trim()) return;
+
   try {
     const response = await fetch("/memory", {
       method: "POST",
@@ -206,7 +235,11 @@ async function saveMemory(role, message) {
         message: message.trim()
       })
     });
-    if (!response.ok) throw new Error("HTTP " + response.status);
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
     return true;
   } catch (error) {
     console.error("Gagal menyimpan memori:", error);
@@ -220,7 +253,11 @@ async function loadMemory() {
     const response = await fetch(
       "/memory?session_id=" + encodeURIComponent(sessionId)
     );
-    if (!response.ok) throw new Error("HTTP " + response.status);
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
     const data = await response.json();
     replyEl.textContent = "";
 
@@ -228,12 +265,15 @@ async function loadMemory() {
       replyEl.textContent = "Belum ada riwayat percakapan.";
     } else {
       addMessage("📚 RIWAYAT PERCAKAPAN");
+
       for (const item of data.memories) {
         const label = item.role === "user" ? "Kamu" : "REX AI";
         addMessage(label + ": " + item.message);
       }
     }
+
     status("Memori berhasil dimuat.");
+
   } catch (error) {
     console.error(error);
     replyEl.textContent = "Riwayat belum dapat dimuat.";
@@ -244,25 +284,34 @@ async function loadMemory() {
 async function readMessage(data) {
   if (typeof data === "string") return data;
   if (data instanceof Blob) return await data.text();
+
   if (data instanceof ArrayBuffer) {
     return new TextDecoder().decode(data);
   }
+
   throw new Error("Format pesan tidak dikenal.");
 }
 
 function floatToPCM(input) {
   const output = new ArrayBuffer(input.length * 2);
   const view = new DataView(output);
+
   for (let i = 0; i < input.length; i++) {
     const sample = Math.max(-1, Math.min(1, input[i]));
-    view.setInt16(i * 2,
-      sample < 0 ? sample * 32768 : sample * 32767, true);
+
+    view.setInt16(
+      i * 2,
+      sample < 0 ? sample * 32768 : sample * 32767,
+      true
+    );
   }
+
   return output;
 }
 
 function downsample(input, fromRate, toRate) {
   if (fromRate === toRate) return input;
+
   const ratio = fromRate / toRate;
   const length = Math.floor(input.length / ratio);
   const output = new Float32Array(length);
@@ -270,35 +319,47 @@ function downsample(input, fromRate, toRate) {
   for (let i = 0; i < length; i++) {
     const start = Math.floor(i * ratio);
     const end = Math.min(input.length, Math.floor((i + 1) * ratio));
+
     let sum = 0;
-    for (let j = start; j < end; j++) sum += input[j];
+
+    for (let j = start; j < end; j++) {
+      sum += input[j];
+    }
+
     output[i] = sum / Math.max(1, end - start);
   }
+
   return output;
 }
 
 function base64(buffer) {
   const bytes = new Uint8Array(buffer);
   let binary = "";
+
   for (let i = 0; i < bytes.length; i++) {
     binary += String.fromCharCode(bytes[i]);
   }
+
   return btoa(binary);
 }
 
 function playAudio(encoded, mimeType) {
   const binary = atob(encoded);
   const bytes = new Uint8Array(binary.length);
+
   for (let i = 0; i < binary.length; i++) {
     bytes[i] = binary.charCodeAt(i);
   }
 
   const pcm = new Int16Array(
-    bytes.buffer, bytes.byteOffset,
+    bytes.buffer,
+    bytes.byteOffset,
     Math.floor(bytes.byteLength / 2)
   );
+
   const match = mimeType.match(/rate=(\d+)/);
   const rate = match ? Number(match[1]) : 24000;
+
   const audio = audioContext.createBuffer(1, pcm.length, rate);
   const channel = audio.getChannelData(0);
 
@@ -309,9 +370,12 @@ function playAudio(encoded, mimeType) {
   const player = audioContext.createBufferSource();
   player.buffer = audio;
   player.connect(audioContext.destination);
+
   const start = Math.max(audioContext.currentTime, nextPlayTime);
+
   player.start(start);
   nextPlayTime = start + audio.duration;
+
   orb.classList.add("active");
 
   player.onended = () => {
@@ -333,6 +397,7 @@ async function connectREX() {
     });
 
     const data = await response.json();
+
     if (!response.ok || !data.token || !data.model) {
       throw new Error(JSON.stringify(data));
     }
@@ -351,6 +416,7 @@ async function connectREX() {
 
     socket.onopen = () => {
       status("Menyiapkan REX AI...");
+
       socket.send(JSON.stringify({
         setup: { model: "models/" + data.model }
       }));
@@ -369,13 +435,18 @@ async function connectREX() {
 
         if (msg.setupComplete) {
           connected = true;
+
           connection.textContent = "● ONLINE";
           connection.style.color = "#4ade80";
+
           status(data.memory_loaded
             ? "REX AI siap. Memori lama berhasil dimuat."
             : "REX AI siap. Silakan mulai bicara.");
+
           micBtn.disabled = false;
+
           addMessage("REX AI berhasil terhubung.");
+
           if (data.memory_loaded) {
             addMessage("🧠 Memori percakapan sebelumnya aktif.");
           }
@@ -385,6 +456,181 @@ async function connectREX() {
 
         if (sc.inputTranscription?.text) {
           const text = sc.inputTranscription.text.trim();
+
+          if (text) {
+            addMessage("Kamu: " + text);
+            await saveMemory("user", text);
+          }
+        }
+
+        if (sc.outputTranscription?.text) {
+          const text = sc.outputTranscription.text.trim();
+
+          if (text) {
+            addMessage("REX AI: " + text);
+            await saveMemory("assistant", text);
+          }
+        }
+
+        const parts = sc.modelTurn?.parts || [];
+
+        if (
+          !sc.outputTranscription?.text &&
+          parts.some(p => p.text)
+        ) {
+          const text = parts
+            .filter(p => p.text)
+            .map(p => p.text)
+            .join(" ")
+            .trim();
+
+          if (text) {
+            addMessage("REX AI: " + text);
+            await saveMemory("assistant", text);
+          }
+        }
+
+        for (const part of parts) {
+          if (part.inlineData?.data) {
+            const mime = part.inlineData.mimeType || "";
+
+            if (mime.startsWith("audio/pcm")) {
+              playAudio(part.inlineData.data, mime);
+              status("REX AI sedang berbicara...");
+            }
+          }
+        }
+
+        if (sc.turnComplete) {
+          status("REX AI selesai menjawab.");
+          orb.classList.toggle("active", speaking);
+        }
+
+      } catch (error) {
+        status("Pesan gagal dibaca.");
+        addMessage("Kesalahan: " + error.message);
+      }
+    };
+
+    socket.onerror = () => {
+      status("Koneksi gagal.");
+    };
+
+    socket.onclose = (event) => {
+      connected = false;
+
+      connection.textContent = "● OFFLINE";
+      connection.style.color = "#f87171";
+
+      micBtn.disabled = true;
+      stopBtn.disabled = true;
+      connectBtn.disabled = false;
+
+      status("Koneksi terputus: " + event.code);
+      orb.classList.remove("active");
+    };
+
+  } catch (error) {
+    status("Gagal: " + error.message);
+    connectBtn.disabled = false;
+  }
+}
+
+async function startMic() {
+  try {
+    if (!connected) return;
+
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        channelCount: 1,
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
+      }
+    });
+
+    source = audioContext.createMediaStreamSource(micStream);
+
+    processor = audioContext.createScriptProcessor(4096, 1, 1);
+
+    sentPackets = 0;
+    speaking = true;
+
+    processor.onaudioprocess = (event) => {
+      if (
+        !speaking ||
+        socket?.readyState !== WebSocket.OPEN
+      ) return;
+
+      const input = event.inputBuffer.getChannelData(0);
+
+      const samples = downsample(
+        input,
+        audioContext.sampleRate,
+        16000
+      );
+
+      socket.send(JSON.stringify({
+        realtimeInput: {
+          audio: {
+            mimeType: "audio/pcm;rate=16000",
+            data: base64(floatToPCM(samples))
+          }
+        }
+      }));
+
+      sentPackets++;
+    };
+
+    source.connect(processor);
+    processor.connect(audioContext.destination);
+
+    micBtn.disabled = true;
+    stopBtn.disabled = false;
+
+    orb.classList.add("active");
+    status("REX AI sedang mendengarkan...");
+
+  } catch (error) {
+    status("Mikrofon gagal: " + error.message);
+  }
+}
+
+function stopMic() {
+  speaking = false;
+
+  if (processor) processor.disconnect();
+  if (source) source.disconnect();
+
+  if (micStream) {
+    micStream.getTracks().forEach(track => track.stop());
+  }
+
+  if (socket?.readyState === WebSocket.OPEN) {
+    socket.send(JSON.stringify({
+      realtimeInput: {
+        audioStreamEnd: true
+      }
+    }));
+  }
+
+  micBtn.disabled = !connected;
+  stopBtn.disabled = true;
+
+  orb.classList.remove("active");
+
+  status("Mikrofon berhenti. Paket terkirim: " + sentPackets);
+}
+
+connectBtn.addEventListener("click", connectREX);
+micBtn.addEventListener("click", startMic);
+stopBtn.addEventListener("click", stopMic);
+
+loadMemory();
+</script>
+</body>
+</html>
+nst text = sc.inputTranscription.text.trim();
           if (text) {
             addMessage("Kamu: " + text);
             await saveMemory("user", text);
