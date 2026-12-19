@@ -222,8 +222,9 @@ function addMessage(message) {
   replyEl.scrollTop = replyEl.scrollHeight;
 }
 
+// MENYIMPAN RIWAYAT
 async function saveMemory(role, message) {
-  if (!message || !message.trim()) return;
+  if (!message || !message.trim()) return false;
 
   try {
     const response = await fetch("/memory", {
@@ -242,12 +243,116 @@ async function saveMemory(role, message) {
 
     return true;
   } catch (error) {
-    console.error("Gagal menyimpan memori:", error);
-    status("Penyimpanan memori gagal.");
+    console.error("Gagal menyimpan riwayat:", error);
     return false;
   }
 }
 
+// MENYIMPAN FAKTA PENTING
+async function saveFact(category, factKey, factValue) {
+  if (!factValue) return false;
+
+  try {
+    const response = await fetch("/facts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        session_id: sessionId,
+        category,
+        fact_key: factKey,
+        fact_value: factValue.trim()
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "HTTP " + response.status);
+    }
+
+    addMessage("🧠 Memori tersimpan: " + factKey);
+    return true;
+
+  } catch (error) {
+    console.error("Gagal menyimpan fakta:", error);
+    return false;
+  }
+}
+
+// MENGENALI PERNYATAAN PENGGUNA
+function extractFacts(message) {
+  const text = message.trim();
+
+  if (!text || text.length > 1000) return [];
+
+  // Hindari menyimpan informasi rahasia.
+  if (/\b(password|kata sandi|token|otp|pin|cvv|secret key|api key)\b/i.test(text)) {
+    return [];
+  }
+
+  const patterns = [
+    {
+      category: "identitas",
+      key: "nama",
+      regex: /(?:nama saya|namaku|nama aku|saya bernama|aku bernama)\s+([^.!?,\n]+)/i
+    },
+    {
+      category: "preferensi",
+      key: "preferensi",
+      regex: /(?:saya suka|aku suka|saya lebih suka|aku lebih suka|saya tidak suka|aku tidak suka)\s+([^.!?\n]+)/i
+    },
+    {
+      category: "kebiasaan",
+      key: "kebiasaan",
+      regex: /(?:biasanya saya|biasanya aku|setiap hari saya|setiap hari aku)\s+([^.!?\n]+)/i
+    },
+    {
+      category: "pekerjaan",
+      key: "pekerjaan",
+      regex: /(?:saya bekerja sebagai|aku bekerja sebagai|pekerjaan saya adalah|pekerjaan aku adalah)\s+([^.!?\n]+)/i
+    },
+    {
+      category: "proyek",
+      key: "proyek",
+      regex: /(?:saya sedang membangun|aku sedang membangun|saya sedang mengembangkan|aku sedang mengembangkan|saya sedang mengerjakan|aku sedang mengerjakan)\s+([^.!?\n]+)/i
+    }
+  ];
+
+  const facts = [];
+
+  for (const item of patterns) {
+    const match = text.match(item.regex);
+
+    if (match && match[1]) {
+      const value = match[1].trim().slice(0, 200);
+
+      if (value) {
+        facts.push({
+          category: item.category,
+          key: item.key,
+          value
+        });
+      }
+    }
+  }
+
+  return facts;
+}
+
+// MEMPROSES FAKTA DARI UCAPAN PENGGUNA
+async function rememberUserFacts(message) {
+  const facts = extractFacts(message);
+
+  for (const fact of facts) {
+    await saveFact(
+      fact.category,
+      fact.key,
+      fact.value
+    );
+  }
+}
+
+// MEMUAT RIWAYAT DAN FAKTA
 async function loadMemory() {
   try {
     const response = await fetch(
@@ -262,13 +367,25 @@ async function loadMemory() {
     replyEl.textContent = "";
 
     if (!data.memories || data.memories.length === 0) {
-      replyEl.textContent = "Belum ada riwayat percakapan.";
+      addMessage("Belum ada riwayat percakapan.");
     } else {
       addMessage("📚 RIWAYAT PERCAKAPAN");
 
       for (const item of data.memories) {
         const label = item.role === "user" ? "Kamu" : "REX AI";
         addMessage(label + ": " + item.message);
+      }
+    }
+
+    if (data.facts && data.facts.length > 0) {
+      addMessage("\n🧠 MEMORI PENTING");
+
+      for (const fact of data.facts) {
+        addMessage(
+          fact.category + " — " +
+          fact.fact_key + ": " +
+          fact.fact_value
+        );
       }
     }
 
@@ -459,7 +576,9 @@ async function connectREX() {
 
           if (text) {
             addMessage("Kamu: " + text);
+
             await saveMemory("user", text);
+            await rememberUserFacts(text);
           }
         }
 
