@@ -276,6 +276,21 @@ export default {
       });
     }
 
-    return new Response("REX AI PHONE - Online");
+    if (env.ASSETS) {
+  if (url.pathname === "/") {
+    const assetUrl = new URL(request.url);
+    assetUrl.pathname = "/test.html";
+
+    return env.ASSETS.fetch(
+      new Request(assetUrl, request)
+    );
+  }
+
+  return env.ASSETS.fetch(request);
+}
+
+return new Response("File website tidak ditemukan", {
+  status: 404
+});
   }
 };
