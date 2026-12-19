@@ -6,3 +6,8 @@ compatibility_date = "2026-12-19"
 [assets]
 directory = "./public"
 binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rex-ai-memory"
+database_id = "dbed3118-1ccb-44aa-ad20-639f207d4f62"
