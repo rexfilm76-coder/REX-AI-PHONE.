@@ -184,7 +184,48 @@ async function connectREX() {
       }));
     };
 
-    socket.onmessage = async (event) => {
+    
+socket.onmessage = async (event) => {
+  try {
+    const msg = JSON.parse(event.data);
+
+    // Tampilkan pesan asli dari Gemini untuk pemeriksaan
+    replyEl.textContent = JSON.stringify(msg, null, 2);
+
+    if (msg.error) {
+      status("ERROR GEMINI: " + JSON.stringify(msg.error));
+      return;
+    }
+
+    if (msg.setupComplete) {
+      connected = true;
+      status("REX AI SIAP! Silakan mulai bicara.");
+      micBtn.disabled = false;
+      connectBtn.disabled = true;
+    }
+
+    const parts = msg.serverContent?.modelTurn?.parts || [];
+
+    for (const part of parts) {
+      if (part.text) {
+        replyEl.textContent += "\n" + part.text;
+      }
+
+      if (part.inlineData?.data &&
+          part.inlineData.mimeType?.startsWith("audio/pcm")) {
+        playAudio(part.inlineData.data);
+      }
+    }
+
+    if (msg.serverContent?.turnComplete) {
+      status("REX AI selesai menjawab.");
+    }
+  } catch (error) {
+    status("Gagal membaca pesan Gemini: " + error.message);
+    replyEl.textContent = String(event.data);
+  }
+};
+
       const msg = JSON.parse(event.data);
 
       if (msg.setupComplete) {
