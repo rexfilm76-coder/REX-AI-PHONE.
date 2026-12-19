@@ -4,53 +4,232 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080d19">
 <title>REX AI PHONE</title>
+
 <style>
+* {
+  box-sizing: border-box;
+}
+
 body {
-  background:#101827;
-  color:white;
-  font-family:Arial,sans-serif;
-  text-align:center;
-  padding:30px 15px;
+  margin: 0;
+  min-height: 100vh;
+  background: #080d19;
+  color: white;
+  font-family: Arial, sans-serif;
 }
-button {
-  padding:15px 20px;
-  margin:7px;
-  border:0;
-  border-radius:12px;
-  background:#2563eb;
-  color:white;
-  font-size:16px;
+
+.app {
+  max-width: 480px;
+  margin: auto;
+  min-height: 100vh;
+  padding: 22px 18px;
+  display: flex;
+  flex-direction: column;
 }
-button:disabled {opacity:.4}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #1e293b;
+  padding-bottom: 17px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo {
+  width: 45px;
+  height: 45px;
+  border-radius: 15px;
+  background: linear-gradient(135deg,#2563eb,#9333ea);
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: bold;
+}
+
+.brand h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.brand small {
+  color: #94a3b8;
+}
+
+.online {
+  color: #4ade80;
+  font-size: 12px;
+}
+
+main {
+  text-align: center;
+  padding-top: 35px;
+}
+
+main h1 {
+  font-size: 27px;
+  margin-bottom: 8px;
+}
+
+.subtitle {
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.orb-area {
+  height: 230px;
+  display: grid;
+  place-items: center;
+}
+
+.orb {
+  width: 155px;
+  height: 155px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%,#60a5fa,#2563eb 45%,#312e81 80%);
+  box-shadow: 0 0 45px #2563eb66;
+  display: grid;
+  place-items: center;
+  font-size: 48px;
+  transition: .3s;
+}
+
+.orb.active {
+  animation: pulse 1.2s infinite;
+  box-shadow: 0 0 65px #60a5fa;
+}
+
+@keyframes pulse {
+  0%,100% {transform:scale(1)}
+  50% {transform:scale(1.12)}
+}
+
 #status {
-  margin:22px 0;
-  color:#93c5fd;
-  overflow-wrap:anywhere;
+  color: #93c5fd;
+  min-height: 25px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
 }
+
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 15px 0 25px;
+}
+
+button {
+  border: 0;
+  border-radius: 15px;
+  padding: 16px 20px;
+  color: white;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#connect {
+  background: #2563eb;
+  width: 100%;
+}
+
+#mic {
+  background: linear-gradient(135deg,#2563eb,#7c3aed);
+  flex: 1;
+}
+
+#stop {
+  background: #334155;
+  flex: 1;
+}
+
+button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.chat {
+  background: #111b2d;
+  border: 1px solid #26364e;
+  border-radius: 18px;
+  padding: 16px;
+  flex: 1;
+  min-height: 170px;
+  margin-top: 10px;
+}
+
+.chat h3 {
+  margin-top: 0;
+  font-size: 15px;
+}
+
 #reply {
-  background:#1e293b;
-  padding:15px;
-  border-radius:12px;
-  min-height:100px;
-  text-align:left;
-  white-space:pre-wrap;
-  overflow-wrap:anywhere;
+  color: #dbeafe;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+footer {
+  text-align: center;
+  color: #64748b;
+  font-size: 11px;
+  padding-top: 22px;
 }
 </style>
 </head>
+
 <body>
 
-<h1>REX AI PHONE</h1>
-<p>Asisten virtual Febrian Maulana</p>
+<div class="app">
 
-<button id="connect">HUBUNGKAN REX AI</button>
-<br>
-<button id="mic" disabled>MULAI BICARA</button>
-<button id="stop" disabled>BERHENTI</button>
+<header>
+  <div class="brand">
+    <div class="logo">R</div>
+    <div>
+      <h2>REX AI</h2>
+      <small>Personal Voice Assistant</small>
+    </div>
+  </div>
+  <div class="online" id="connection">● OFFLINE</div>
+</header>
 
-<p id="status">Siap dihubungkan.</p>
-<div id="reply">Jawaban REX AI akan muncul di sini.</div>
+<main>
+  <h1>Halo, Febrian!</h1>
+  <div class="subtitle">Aku REX AI, asisten virtualmu.</div>
+
+  <div class="orb-area">
+    <div class="orb" id="orb">✦</div>
+  </div>
+
+  <div id="status">Siap untuk memulai percakapan.</div>
+
+  <button id="connect">HUBUNGKAN REX AI</button>
+
+  <div class="controls">
+    <button id="mic" disabled>🎙 MULAI BICARA</button>
+    <button id="stop" disabled>BERHENTI</button>
+  </div>
+</main>
+
+<section class="chat">
+  <h3>💬 Percakapan</h3>
+  <div id="reply">Belum ada percakapan. Hubungkan REX AI untuk memulai.</div>
+</section>
+
+<footer>
+  REX AI PHONE · Powered by Gemini Live
+</footer>
+
+</div>
 
 <script>
 const connectBtn = document.getElementById("connect");
@@ -58,9 +237,15 @@ const micBtn = document.getElementById("mic");
 const stopBtn = document.getElementById("stop");
 const statusEl = document.getElementById("status");
 const replyEl = document.getElementById("reply");
+const orb = document.getElementById("orb");
+const connection = document.getElementById("connection");
 
-let socket, audioContext, micStream;
-let source, processor;
+let socket;
+let audioContext;
+let micStream;
+let source;
+let processor;
+
 let connected = false;
 let speaking = false;
 let nextPlayTime = 0;
@@ -70,7 +255,7 @@ function status(message) {
   statusEl.textContent = message;
 }
 
-function log(message) {
+function addMessage(message) {
   replyEl.textContent += "\n" + message;
 }
 
@@ -89,11 +274,14 @@ function floatToPCM(input) {
 
   for (let i = 0; i < input.length; i++) {
     const sample = Math.max(-1, Math.min(1, input[i]));
-    view.setInt16(i * 2,
+
+    view.setInt16(
+      i * 2,
       sample < 0 ? sample * 32768 : sample * 32767,
       true
     );
   }
+
   return output;
 }
 
@@ -106,13 +294,20 @@ function downsample(input, fromRate, toRate) {
 
   for (let i = 0; i < length; i++) {
     const start = Math.floor(i * ratio);
-    const end = Math.min(input.length, Math.floor((i + 1) * ratio));
+    const end = Math.min(
+      input.length,
+      Math.floor((i + 1) * ratio)
+    );
+
     let sum = 0;
 
-    for (let j = start; j < end; j++) sum += input[j];
+    for (let j = start; j < end; j++) {
+      sum += input[j];
+    }
 
     output[i] = sum / Math.max(1, end - start);
   }
+
   return output;
 }
 
@@ -123,6 +318,7 @@ function base64(buffer) {
   for (let i = 0; i < bytes.length; i++) {
     binary += String.fromCharCode(bytes[i]);
   }
+
   return btoa(binary);
 }
 
@@ -140,12 +336,15 @@ function playAudio(encoded, mimeType) {
     Math.floor(bytes.byteLength / 2)
   );
 
-  const sampleRateMatch = mimeType.match(/rate=(\d+)/);
-  const sampleRate = sampleRateMatch
-    ? Number(sampleRateMatch[1])
-    : 24000;
+  const match = mimeType.match(/rate=(\d+)/);
+  const rate = match ? Number(match[1]) : 24000;
 
-  const audio = audioContext.createBuffer(1, pcm.length, sampleRate);
+  const audio = audioContext.createBuffer(
+    1,
+    pcm.length,
+    rate
+  );
+
   const channel = audio.getChannelData(0);
 
   for (let i = 0; i < pcm.length; i++) {
@@ -156,17 +355,32 @@ function playAudio(encoded, mimeType) {
   player.buffer = audio;
   player.connect(audioContext.destination);
 
-  const start = Math.max(audioContext.currentTime, nextPlayTime);
+  const start = Math.max(
+    audioContext.currentTime,
+    nextPlayTime
+  );
+
   player.start(start);
   nextPlayTime = start + audio.duration;
+
+  orb.classList.add("active");
+
+  player.onended = () => {
+    if (audioContext.currentTime >= nextPlayTime) {
+      orb.classList.toggle("active", speaking);
+    }
+  };
 }
 
 async function connectREX() {
   connectBtn.disabled = true;
-  status("Meminta token Gemini...");
+  status("Menghubungkan ke Gemini...");
 
   try {
-    const response = await fetch("/token", {method:"POST"});
+    const response = await fetch("/token", {
+      method: "POST"
+    });
+
     const data = await response.json();
 
     if (!response.ok || !data.token || !data.model) {
@@ -186,7 +400,7 @@ async function connectREX() {
     socket.binaryType = "arraybuffer";
 
     socket.onopen = () => {
-      status("WebSocket terhubung. Menyiapkan REX AI...");
+      status("Menyiapkan REX AI...");
 
       socket.send(JSON.stringify({
         setup: {
@@ -201,33 +415,36 @@ async function connectREX() {
         const msg = JSON.parse(raw);
 
         if (msg.error) {
-          status("Error Gemini");
-          log("ERROR: " + JSON.stringify(msg.error));
+          status("Gemini mengalami kesalahan.");
+          addMessage("ERROR: " + JSON.stringify(msg.error));
           return;
         }
 
         if (msg.setupComplete) {
           connected = true;
-          status("REX AI SIAP! Silakan mulai bicara.");
+          connection.textContent = "● ONLINE";
+          connection.style.color = "#4ade80";
+
+          status("REX AI siap. Silakan mulai bicara.");
           micBtn.disabled = false;
-          log("Koneksi Gemini siap.");
+          addMessage("REX AI berhasil terhubung.");
         }
 
         const sc = msg.serverContent || {};
 
         if (sc.inputTranscription?.text) {
-          log("Kamu: " + sc.inputTranscription.text);
+          addMessage("Kamu: " + sc.inputTranscription.text);
         }
 
         if (sc.outputTranscription?.text) {
-          log("REX AI: " + sc.outputTranscription.text);
+          addMessage("REX AI: " + sc.outputTranscription.text);
         }
 
         const parts = sc.modelTurn?.parts || [];
 
         for (const part of parts) {
           if (part.text) {
-            log("REX AI: " + part.text);
+            addMessage("REX AI: " + part.text);
           }
 
           if (part.inlineData?.data) {
@@ -236,33 +453,35 @@ async function connectREX() {
             if (mime.startsWith("audio/pcm")) {
               playAudio(part.inlineData.data, mime);
               status("REX AI sedang berbicara...");
-            } else {
-              log("Format audio tidak didukung: " + mime);
             }
           }
         }
 
         if (sc.turnComplete) {
           status("REX AI selesai menjawab.");
+          orb.classList.toggle("active", speaking);
         }
 
       } catch (error) {
-        status("Gagal membaca pesan: " + error.message);
-        log("Kesalahan: " + error.message);
+        status("Pesan gagal dibaca.");
+        addMessage("Kesalahan: " + error.message);
       }
     };
 
     socket.onerror = () => {
-      status("Koneksi WebSocket gagal.");
-      log("Periksa koneksi internet dan konfigurasi Gemini.");
+      status("Koneksi gagal.");
     };
 
     socket.onclose = (event) => {
       connected = false;
+      connection.textContent = "● OFFLINE";
+      connection.style.color = "#f87171";
+
       micBtn.disabled = true;
       connectBtn.disabled = false;
-      status("Koneksi terputus. Kode: " + event.code);
-      log("WebSocket ditutup: " + event.code);
+
+      status("Koneksi terputus: " + event.code);
+      orb.classList.remove("active");
     };
 
   } catch (error) {
@@ -285,15 +504,24 @@ async function startMic() {
     });
 
     source = audioContext.createMediaStreamSource(micStream);
-    processor = audioContext.createScriptProcessor(4096, 1, 1);
+
+    processor = audioContext.createScriptProcessor(
+      4096,
+      1,
+      1
+    );
 
     sentPackets = 0;
     speaking = true;
 
     processor.onaudioprocess = (event) => {
-      if (!speaking || socket.readyState !== WebSocket.OPEN) return;
+      if (
+        !speaking ||
+        socket.readyState !== WebSocket.OPEN
+      ) return;
 
       const input = event.inputBuffer.getChannelData(0);
+
       const samples = downsample(
         input,
         audioContext.sampleRate,
@@ -310,10 +538,6 @@ async function startMic() {
       }));
 
       sentPackets++;
-
-      if (sentPackets % 10 === 0) {
-        status("Mikrofon aktif. Paket audio: " + sentPackets);
-      }
     };
 
     source.connect(processor);
@@ -321,12 +545,12 @@ async function startMic() {
 
     micBtn.disabled = true;
     stopBtn.disabled = false;
+
+    orb.classList.add("active");
     status("REX AI sedang mendengarkan...");
-    log("Mikrofon aktif.");
 
   } catch (error) {
     status("Mikrofon gagal: " + error.message);
-    log("Kesalahan mikrofon: " + error.message);
   }
 }
 
@@ -342,18 +566,24 @@ function stopMic() {
 
   if (socket?.readyState === WebSocket.OPEN) {
     socket.send(JSON.stringify({
-      realtimeInput: {audioStreamEnd:true}
+      realtimeInput: {
+        audioStreamEnd: true
+      }
     }));
   }
 
   micBtn.disabled = !connected;
   stopBtn.disabled = true;
-  status("Mikrofon berhenti. Paket audio terkirim: " + sentPackets);
+
+  orb.classList.remove("active");
+
+  status("Mikrofon berhenti. Paket terkirim: " + sentPackets);
 }
 
 connectBtn.addEventListener("click", connectREX);
 micBtn.addEventListener("click", startMic);
 stopBtn.addEventListener("click", stopMic);
 </script>
+
 </body>
 </html>
