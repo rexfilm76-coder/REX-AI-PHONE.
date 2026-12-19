@@ -8,9 +8,7 @@
 <title>REX AI PHONE</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -54,17 +52,11 @@ header {
   font-weight: bold;
 }
 
-.brand h2 {
-  margin: 0;
-  font-size: 18px;
-}
-
-.brand small {
-  color: #94a3b8;
-}
+.brand h2 { margin: 0; font-size: 18px; }
+.brand small { color: #94a3b8; }
 
 .online {
-  color: #4ade80;
+  color: #f87171;
   font-size: 12px;
 }
 
@@ -107,8 +99,8 @@ main h1 {
 }
 
 @keyframes pulse {
-  0%,100% {transform:scale(1)}
-  50% {transform:scale(1.12)}
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
 }
 
 #status {
@@ -160,7 +152,6 @@ button:disabled {
   border: 1px solid #26364e;
   border-radius: 18px;
   padding: 16px;
-  flex: 1;
   min-height: 170px;
   margin-top: 10px;
 }
@@ -176,6 +167,8 @@ button:disabled {
   line-height: 1.7;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  max-height: 350px;
+  overflow-y: auto;
 }
 
 footer {
@@ -188,7 +181,6 @@ footer {
 </head>
 
 <body>
-
 <div class="app">
 
 <header>
@@ -210,7 +202,7 @@ footer {
     <div class="orb" id="orb">✦</div>
   </div>
 
-  <div id="status">Siap untuk memulai percakapan.</div>
+  <div id="status">Memuat riwayat percakapan...</div>
 
   <button id="connect">HUBUNGKAN REX AI</button>
 
@@ -222,7 +214,7 @@ footer {
 
 <section class="chat">
   <h3>💬 Percakapan</h3>
-  <div id="reply">Belum ada percakapan. Hubungkan REX AI untuk memulai.</div>
+  <div id="reply">Memuat memori...</div>
 </section>
 
 <footer>
@@ -251,12 +243,80 @@ let speaking = false;
 let nextPlayTime = 0;
 let sentPackets = 0;
 
+const SESSION_KEY = "rex_ai_phone_session";
+let sessionId = localStorage.getItem(SESSION_KEY);
+
+if (!sessionId) {
+  sessionId = crypto.randomUUID();
+  localStorage.setItem(SESSION_KEY, sessionId);
+}
+
 function status(message) {
   statusEl.textContent = message;
 }
 
 function addMessage(message) {
   replyEl.textContent += "\n" + message;
+  replyEl.scrollTop = replyEl.scrollHeight;
+}
+
+async function saveMemory(role, message) {
+  if (!message || !message.trim()) return;
+
+  try {
+    const response = await fetch("/memory", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        session_id: sessionId,
+        role,
+        message: message.trim()
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
+    return true;
+  } catch (error) {
+    console.error("Gagal menyimpan memori:", error);
+    status("Penyimpanan memori gagal.");
+    return false;
+  }
+}
+
+async function loadMemory() {
+  try {
+    const response = await fetch(
+      "/memory?session_id=" + encodeURIComponent(sessionId)
+    );
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
+    const data = await response.json();
+
+    replyEl.textContent = "";
+
+    if (!data.memories || data.memories.length === 0) {
+      replyEl.textContent = "Belum ada riwayat percakapan.";
+    } else {
+      addMessage("📚 RIWAYAT PERCAKAPAN");
+
+      for (const item of data.memories) {
+        const label = item.role === "user" ? "Kamu" : "REX AI";
+        addMessage(label + ": " + item.message);
+      }
+    }
+
+    status("Memori berhasil dimuat.");
+  } catch (error) {
+    console.error(error);
+    replyEl.textContent = "Riwayat belum dapat dimuat.";
+    status("Memori belum dapat dibaca.");
+  }
 }
 
 async function readMessage(data) {
@@ -274,7 +334,6 @@ function floatToPCM(input) {
 
   for (let i = 0; i < input.length; i++) {
     const sample = Math.max(-1, Math.min(1, input[i]));
-
     view.setInt16(
       i * 2,
       sample < 0 ? sample * 32768 : sample * 32767,
@@ -294,16 +353,10 @@ function downsample(input, fromRate, toRate) {
 
   for (let i = 0; i < length; i++) {
     const start = Math.floor(i * ratio);
-    const end = Math.min(
-      input.length,
-      Math.floor((i + 1) * ratio)
-    );
+    const end = Math.min(input.length, Math.floor((i + 1) * ratio));
 
     let sum = 0;
-
-    for (let j = start; j < end; j++) {
-      sum += input[j];
-    }
+    for (let j = start; j < end; j++) sum += input[j];
 
     output[i] = sum / Math.max(1, end - start);
   }
@@ -339,12 +392,7 @@ function playAudio(encoded, mimeType) {
   const match = mimeType.match(/rate=(\d+)/);
   const rate = match ? Number(match[1]) : 24000;
 
-  const audio = audioContext.createBuffer(
-    1,
-    pcm.length,
-    rate
-  );
-
+  const audio = audioContext.createBuffer(1, pcm.length, rate);
   const channel = audio.getChannelData(0);
 
   for (let i = 0; i < pcm.length; i++) {
@@ -355,11 +403,7 @@ function playAudio(encoded, mimeType) {
   player.buffer = audio;
   player.connect(audioContext.destination);
 
-  const start = Math.max(
-    audioContext.currentTime,
-    nextPlayTime
-  );
-
+  const start = Math.max(audioContext.currentTime, nextPlayTime);
   player.start(start);
   nextPlayTime = start + audio.duration;
 
@@ -377,10 +421,7 @@ async function connectREX() {
   status("Menghubungkan ke Gemini...");
 
   try {
-    const response = await fetch("/token", {
-      method: "POST"
-    });
-
+    const response = await fetch("/token", { method: "POST" });
     const data = await response.json();
 
     if (!response.ok || !data.token || !data.model) {
@@ -433,20 +474,42 @@ async function connectREX() {
         const sc = msg.serverContent || {};
 
         if (sc.inputTranscription?.text) {
-          addMessage("Kamu: " + sc.inputTranscription.text);
+          const text = sc.inputTranscription.text.trim();
+
+          if (text) {
+            addMessage("Kamu: " + text);
+            await saveMemory("user", text);
+          }
         }
 
         if (sc.outputTranscription?.text) {
-          addMessage("REX AI: " + sc.outputTranscription.text);
+          const text = sc.outputTranscription.text.trim();
+
+          if (text) {
+            addMessage("REX AI: " + text);
+            await saveMemory("assistant", text);
+          }
         }
 
         const parts = sc.modelTurn?.parts || [];
 
-        for (const part of parts) {
-          if (part.text) {
-            addMessage("REX AI: " + part.text);
-          }
+        if (
+          !sc.outputTranscription?.text &&
+          parts.some(part => part.text)
+        ) {
+          const text = parts
+            .filter(part => part.text)
+            .map(part => part.text)
+            .join(" ")
+            .trim();
 
+          if (text) {
+            addMessage("REX AI: " + text);
+            await saveMemory("assistant", text);
+          }
+        }
+
+        for (const part of parts) {
           if (part.inlineData?.data) {
             const mime = part.inlineData.mimeType || "";
 
@@ -468,18 +531,14 @@ async function connectREX() {
       }
     };
 
-    socket.onerror = () => {
-      status("Koneksi gagal.");
-    };
+    socket.onerror = () => status("Koneksi gagal.");
 
     socket.onclose = (event) => {
       connected = false;
       connection.textContent = "● OFFLINE";
       connection.style.color = "#f87171";
-
       micBtn.disabled = true;
       connectBtn.disabled = false;
-
       status("Koneksi terputus: " + event.code);
       orb.classList.remove("active");
     };
@@ -504,6 +563,75 @@ async function startMic() {
     });
 
     source = audioContext.createMediaStreamSource(micStream);
+
+    processor = audioContext.createScriptProcessor(4096, 1, 1);
+
+    sentPackets = 0;
+    speaking = true;
+
+    processor.onaudioprocess = (event) => {
+      if (!speaking || socket?.readyState !== WebSocket.OPEN) return;
+
+      const input = event.inputBuffer.getChannelData(0);
+      const samples = downsample(input, audioContext.sampleRate, 16000);
+
+      socket.send(JSON.stringify({
+        realtimeInput: {
+          audio: {
+            mimeType: "audio/pcm;rate=16000",
+            data: base64(floatToPCM(samples))
+          }
+        }
+      }));
+
+      sentPackets++;
+    };
+
+    source.connect(processor);
+    processor.connect(audioContext.destination);
+
+    micBtn.disabled = true;
+    stopBtn.disabled = false;
+    orb.classList.add("active");
+    status("REX AI sedang mendengarkan...");
+
+  } catch (error) {
+    status("Mikrofon gagal: " + error.message);
+  }
+}
+
+function stopMic() {
+  speaking = false;
+
+  if (processor) processor.disconnect();
+  if (source) source.disconnect();
+
+  if (micStream) {
+    micStream.getTracks().forEach(track => track.stop());
+  }
+
+  if (socket?.readyState === WebSocket.OPEN) {
+    socket.send(JSON.stringify({
+      realtimeInput: { audioStreamEnd: true }
+    }));
+  }
+
+  micBtn.disabled = !connected;
+  stopBtn.disabled = true;
+  orb.classList.remove("active");
+  status("Mikrofon berhenti. Paket terkirim: " + sentPackets);
+}
+
+connectBtn.addEventListener("click", connectREX);
+micBtn.addEventListener("click", startMic);
+stopBtn.addEventListener("click", stopMic);
+
+loadMemory();
+</script>
+
+</body>
+</html>
+m);
 
     processor = audioContext.createScriptProcessor(
       4096,
