@@ -16,7 +16,7 @@ export default {
     if (url.pathname === "/health") {
       return Response.json({
         project: "REX AI PHONE",
-        version: "1.3.0",
+        version: "1.4.0",
         status: "online",
         gemini: Boolean(env.GEMINI_API_KEY)
       });
@@ -36,19 +36,18 @@ export default {
         uses: 1,
         expireTime: new Date(now + 30 * 60 * 1000).toISOString(),
         newSessionExpireTime: new Date(now + 60 * 1000).toISOString(),
-        config: {
-          liveConnectConstraints: {
-            model: MODEL,
-            config: {
-              responseModalities: ["AUDIO"],
-              systemInstruction: {
-                parts: [{ text: PERSONA }]
-              },
-              speechConfig: {
-                voiceConfig: {
-                  prebuiltVoiceConfig: {
-                    voiceName: "Charon"
-                  }
+
+        bidiGenerateContentSetup: {
+          model: `models/${MODEL}`,
+          systemInstruction: {
+            parts: [{ text: PERSONA }]
+          },
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: {
+                  voiceName: "Charon"
                 }
               }
             }
@@ -57,12 +56,12 @@ export default {
       };
 
       const response = await fetch(
-        "https://generativelanguage.googleapis.com/v1alpha/auth_tokens?key=" +
-        encodeURIComponent(env.GEMINI_API_KEY),
+        "https://generativelanguage.googleapis.com/v1alpha/auth_tokens",
         {
           method: "POST",
           headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "x-goog-api-key": env.GEMINI_API_KEY
           },
           body: JSON.stringify(payload)
         }
