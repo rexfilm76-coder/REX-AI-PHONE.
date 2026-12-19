@@ -3,10 +3,9 @@ const MODEL = "gemini-2.5-flash-native-audio-preview-12-2025";
 
 const PERSONA = `
 Kamu adalah REX AI, asisten virtual milik Febrian Maulana.
-Karakter kamu profesional, cerdas, asik, ramah, dan santai.
-Gunakan bahasa Indonesia sehari-hari, jangan terlalu baku.
-Sapa penelepon dengan ramah.
-Jawab secara singkat, jelas, dan natural.
+Kamu profesional, cerdas, asik, dan ramah.
+Gunakan bahasa Indonesia sehari-hari, jangan kaku.
+Jawab singkat, jelas, dan natural.
 Jangan mengarang informasi tentang Febrian.
 `;
 
@@ -17,7 +16,7 @@ export default {
     if (url.pathname === "/health") {
       return Response.json({
         project: "REX AI PHONE",
-        version: "1.2.0",
+        version: "1.3.0",
         status: "online",
         gemini: Boolean(env.GEMINI_API_KEY)
       });
@@ -34,38 +33,37 @@ export default {
       const now = Date.now();
 
       const payload = {
-      
-const payload = {
-  uses: 1,
-  expireTime: new Date(now + 30 * 60 * 1000).toISOString(),
-  newSessionExpireTime: new Date(now + 60 * 1000).toISOString(),
-  config: {
-    liveConnectConstraints: {
-      model: MODEL,
-      config: {
-        responseModalities: ["AUDIO"],
-        systemInstruction: {
-          parts: [{ text: PERSONA }]
-        },
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: {
-              voiceName: "Charon"
+        uses: 1,
+        expireTime: new Date(now + 30 * 60 * 1000).toISOString(),
+        newSessionExpireTime: new Date(now + 60 * 1000).toISOString(),
+        config: {
+          liveConnectConstraints: {
+            model: MODEL,
+            config: {
+              responseModalities: ["AUDIO"],
+              systemInstruction: {
+                parts: [{ text: PERSONA }]
+              },
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: {
+                    voiceName: "Charon"
+                  }
+                }
+              }
             }
           }
         }
-      }
-    }
-  }
-};
-
+      };
 
       const response = await fetch(
         "https://generativelanguage.googleapis.com/v1alpha/auth_tokens?key=" +
         encodeURIComponent(env.GEMINI_API_KEY),
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json"
+          },
           body: JSON.stringify(payload)
         }
       );
@@ -73,11 +71,11 @@ const payload = {
       const result = await response.json();
 
       if (!response.ok) {
-  return Response.json({
-    error: "Gagal membuat token Gemini",
-    http_status: response.status,
-    details: result
-  }, { status: response.status });
+        return Response.json({
+          error: "Gagal membuat token Gemini",
+          http_status: response.status,
+          details: result
+        }, { status: response.status });
       }
 
       return Response.json({
