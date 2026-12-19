@@ -1,10 +1,10 @@
 
-const MODEL = "gemini-2.5-flash-native-audio-preview-12-2025";
+const MODEL = "gemini-4-live";
 
 const PERSONA = `
 Kamu adalah REX AI, asisten virtual milik Febrian Maulana.
 Kamu profesional, cerdas, asik, dan ramah.
-Gunakan bahasa Indonesia sehari-hari, jangan kaku.
+Gunakan bahasa Indonesia sehari-hari.
 Jawab singkat, jelas, dan natural.
 Jangan mengarang informasi tentang Febrian.
 `;
@@ -16,7 +16,7 @@ export default {
     if (url.pathname === "/health") {
       return Response.json({
         project: "REX AI PHONE",
-        version: "1.4.0",
+        version: "1.5.0",
         status: "online",
         gemini: Boolean(env.GEMINI_API_KEY)
       });
@@ -36,9 +36,8 @@ export default {
         uses: 1,
         expireTime: new Date(now + 30 * 60 * 1000).toISOString(),
         newSessionExpireTime: new Date(now + 60 * 1000).toISOString(),
-
         bidiGenerateContentSetup: {
-          model: `models/${MODEL}`,
+          model: "models/" + MODEL,
           systemInstruction: {
             parts: [{ text: PERSONA }]
           },
@@ -56,7 +55,7 @@ export default {
       };
 
       const response = await fetch(
-        "https://generativelanguage.googleapis.com/v1alpha/auth_tokens",
+        "https://generativelanguage.googleapis.com/v1beta/auth_tokens",
         {
           method: "POST",
           headers: {
@@ -84,6 +83,6 @@ export default {
       });
     }
 
-    return new Response("REX AI PHONE - Gemini Live Ready");
+    return new Response("REX AI PHONE - Online");
   }
 };
