@@ -34,26 +34,31 @@ export default {
       const now = Date.now();
 
       const payload = {
-        uses: 1,
-        expireTime: new Date(now + 30 * 60 * 1000).toISOString(),
-        newSessionExpireTime: new Date(now + 60 * 1000).toISOString(),
-        liveConnectConstraints: {
-          model: MODEL,
-          config: {
-            responseModalities: ["AUDIO"],
-            systemInstruction: {
-              parts: [{ text: PERSONA }]
-            },
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: {
-                  voiceName: "Charon"
-                }
-              }
+      
+const payload = {
+  uses: 1,
+  expireTime: new Date(now + 30 * 60 * 1000).toISOString(),
+  newSessionExpireTime: new Date(now + 60 * 1000).toISOString(),
+  config: {
+    liveConnectConstraints: {
+      model: MODEL,
+      config: {
+        responseModalities: ["AUDIO"],
+        systemInstruction: {
+          parts: [{ text: PERSONA }]
+        },
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: {
+              voiceName: "Charon"
             }
           }
         }
-      };
+      }
+    }
+  }
+};
+
 
       const response = await fetch(
         "https://generativelanguage.googleapis.com/v1alpha/auth_tokens?key=" +
